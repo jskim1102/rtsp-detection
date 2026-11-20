@@ -34,7 +34,17 @@ MEDIAMTX_WEBRTC_HOST: str = os.getenv("MEDIAMTX_WEBRTC_HOST", "")
 
 # ── detection (YOLO 추론 — deepeye-lite 차용) ──
 # 기본 모델 + conf. 워커(InferenceWorker)도 같은 env 를 직접 읽음(worker.py).
-YOLO_DEFAULT_MODEL: str = os.getenv("YOLO_DEFAULT_MODEL", "yolo26n.pt")
+# 공식 가중치 목록 — models_dir.PRESET_MODELS 도 이것을 쓴다 (models_dir 가 config 를 import 해서 여기에 둔다).
+PRESET_MODELS: tuple[str, ...] = (
+    "yolo26n.pt",
+    "yolo26s.pt",
+    "yolo26m.pt",
+    "yolo26l.pt",
+    "yolo26x.pt",
+)
+# 빈 값 · 목록 밖 값은 기본 모델로 — 목록 밖 이름이면 기본 lane 이 'Model load failed' 로 죽고 추론이 조용히 멈춘다.
+_raw_yolo_model = os.getenv("YOLO_DEFAULT_MODEL", "")
+YOLO_DEFAULT_MODEL: str = _raw_yolo_model if _raw_yolo_model in PRESET_MODELS else "yolo26n.pt"
 YOLO_WEIGHTS_DIR = Path(__file__).resolve().parents[1] / (os.getenv("YOLO_WEIGHTS_DIR") or "models")
 
 
@@ -103,11 +113,22 @@ def setup_logging() -> logging.Logger:
         )
         logger.addHandler(handler)
 
+    # 추론 코드는 앱 로거 밖 이름으로 로그를 남긴다 — worker 등은 모듈 이름(app.*), 모델별 자식은 inference.worker.*
+    # 같은 수준 · 출력으로 켜야 그 INFO 가 보인다
+    for name in ("app", "inference"):
+        extra = logging.getLogger(name)
+        extra.setLevel(logger.level)
+        if not extra.handlers:
+            for h in logger.handlers:
+                extra.addHandler(h)
+
     return logger
 
 
 logger = setup_logging()
 
+if _raw_yolo_model and _raw_yolo_model != YOLO_DEFAULT_MODEL:
+    logger.warning("YOLO_DEFAULT_MODEL=%r 가 공식 모델 목록에 없어 %s 를 사용합니다", _raw_yolo_model, YOLO_DEFAULT_MODEL)
 if _raw_max_ipcams != MAX_IPCAMS:
     logger.warning("MAX_IPCAMS=%d → %d 로 보정됨 (허용 범위: 1~64)", _raw_max_ipcams, MAX_IPCAMS)
 for _w in (_conf_warn,):
