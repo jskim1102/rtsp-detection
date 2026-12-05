@@ -24,6 +24,9 @@ services:
     build:
       context: ./backend
     container_name: rtsp-detection-backend
+    # 종료 시간 실측 8.4~9.2초 (열린 SSE · 추론 WS 대기 8초 + 정리). Docker 기본 대기 10초는 여유가 1초뿐이라 한 번 10.2초에 강제 종료(137)된 적이 있다.
+    # 느린 PC 에서도 정리가 끝나도록 15초를 준다 (2026-12-05).
+    stop_grace_period: 15s
     environment:
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       # SQLite DB 를 named volume 으로 — database.py 기본 경로 대신 override (spec Decision).

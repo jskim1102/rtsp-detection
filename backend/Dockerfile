@@ -54,4 +54,5 @@ ENTRYPOINT ["/bin/sh", "/app/docker-entrypoint.sh"]
 # 그 뒤에 종료 처리(추론 정리 — main.py 의 stream_manager.shutdown)가 돈다.
 # Docker 강제 종료(10초)까지 남는 시간은 약 2초다 — 정리가 그보다 길면 강제 종료된다 (볼륨의 DB · 모델에는 영향 없음).
 # 화면 · 검출 WS · 추론을 모두 켠 채 재 보니 정리는 1초 안에 끝나 전체 8.9초, 종료 코드 0 이었다 (2026-12-04).
+# 그래도 느린 PC 를 위해 compose 의 backend 에 stop_grace_period 15초를 두었다 (docker-compose.yml).
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--timeout-graceful-shutdown", "8"]
